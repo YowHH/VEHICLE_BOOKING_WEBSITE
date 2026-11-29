@@ -35,6 +35,7 @@ export async function GET(
 
         return Response.json(
             {
+                partner,
                 vehicle: vehicle || null,
                 documents: documents || null,
                 bank: bank || null

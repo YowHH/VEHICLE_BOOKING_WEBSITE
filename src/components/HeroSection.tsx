@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-expressions */
 "use client"
 
 import React from 'react'
@@ -13,14 +14,14 @@ const HeroSection = ({onAuthRequired}:{onAuthRequired:()=>void}) => {
   const router = useRouter()
 
   return (
-    <div className='relative min-h-[100dvh] w-full overflow-hidden'>
+    <div className='relative min-h-dvh w-full overflow-hidden'>
       <div 
         className='absolute inset-0 bg-cover bg-center' 
         style={{ backgroundImage:"url('/heroImage.jpg')" }} 
       />
       <div className='absolute inset-0 bg-black/80'/>
       
-      <div className='relative z-10 min-h-[100dvh] flex flex-col items-center justify-center px-4 py-20 text-center'>
+      <div className='relative z-10 min-h-dvh flex flex-col items-center justify-center px-4 py-20 text-center'>
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
         className='text-white font-extrabold text-4xl sm:text-5xl md:text-7xl'
         >
