@@ -6,20 +6,19 @@ import { CircleDashed, Lock, Mail, User, X } from 'lucide-react'
 import Image from 'next/image'
 import axios from 'axios'
 import { signIn, useSession } from 'next-auth/react'
+import { useRouter } from 'next/navigation' // 🚨 引入 useRouter
 
 type propType = {
     open: boolean,
     onClose: ()=>void
 }
-
 type stepType = "login" | "signup" | "otp"
 
 
 const AuthModal = ({open, onClose}: propType) => {
 
     const {data, status, update} = useSession()
-    console.log({data, status, update});
-
+    const router = useRouter() // 🚨 初始化 router
 
     const [step, setStep] = useState<stepType>("login")
     const [name, setName] = useState("")
@@ -32,7 +31,7 @@ const AuthModal = ({open, onClose}: propType) => {
     const handleSignUp = async() => {
         setLoading(true)
         try {
-            const {data} = await axios.post("/api/auth/register", {
+            await axios.post("/api/auth/register", {
                 name, email, password
             })
             setErr("")
@@ -40,39 +39,65 @@ const AuthModal = ({open, onClose}: propType) => {
             setLoading(false)
         } catch (error:any) {
             setLoading(false);
-            setErr(error.response.data.message ?? "something went wrong");
+            setErr(error.response?.data?.message ?? "something went wrong");
         }
     }
 
     const handleVerifyEmail = async() => {
         setLoading(true)
         try {
-            const {data} = await axios.post("/api/auth/verify-email", {
+            await axios.post("/api/auth/verify-email", {
                 email, otp:otp.join("")
             })
-            console.log(data);
             setOtp(["","","","","",""])
             setErr("")
             setStep("login")
             setLoading(false)
         } catch (error: any) {
             setLoading(false);
-            setErr(error.response.data.message ?? "something went wrong");
+            setErr(error.response?.data?.message ?? "something went wrong");
         }
     }
 
     const handleLogin = async() => {
         setLoading(true)
-        const res = await signIn("credentials", {
-            email, password, redirect: false
-        })
-        setLoading(false)
-        console.log(res);
+        setErr("")
+        try {
+            const res = await signIn("credentials", {
+                email, password, redirect: false
+            })
+
+            if (res?.error) {
+                setErr(res.error)
+                setLoading(false)
+                return
+            }
+
+            const userRes = await axios.get("/api/user/me?t=" + Date.now())
+            const user = userRes.data
+            
+            onClose()
+
+            if (user.role === "admin") {
+                router.push("/")
+            } else if (user.role === "partner") {
+                router.push("/") 
+            } else {
+                router.push("/user/book")
+            }
+
+            router.refresh()
+
+        } catch (error: any) {
+            console.log(error)
+            setErr(error.response?.data?.message ?? "Failed to login")
+            setLoading(false)
+        }
     }
 
     const handleGoogleLogin = async() => {
         try {
-            await signIn("google")
+            await signIn("google", { callbackUrl: "/" }) // 加上 callbackUrl 防止 Google 登录后没有跳转
         } catch (error) {
             console.error("Google Login Error:", error) 
         }
@@ -96,15 +121,15 @@ const AuthModal = ({open, onClose}: propType) => {
             {open && (
                 <>
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{opacity: 0}}
-                    className='fixed inset-0 z-90 bg-black/80 backdrop-blur-md'>
+                    className='fixed inset-0 z-[90] bg-black/80 backdrop-blur-md'>
                         <motion.div initial={{ opacity: 0, scale:0.95, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale:0.95, y: 40 }}
                         transition={{duration: 0.35, ease:"easeOut"}}
-                        className='fixed inset-0 z-100 flex items-center justify-center px-4'>
+                        className='fixed inset-0 z-[100] flex items-center justify-center px-4'>
                         
                             <div className='relative w-full max-w-md rounded-3xl bg-white border border-black/10
                             shadow-[0_40px_10px_rgba(0,0,0,0.35)] p-6 sm:p-8 text-black'>
-                                <div className='absolute right-4 top-4 text-gray-500 hover:text-black transition' onClick={onClose}>
+                                <div className='absolute right-4 top-4 text-gray-500 hover:text-black transition cursor-pointer' onClick={onClose}>
                                     <X size={20}/>
                                 </div>
                                 <div className='mb-6 text-center'>
@@ -143,8 +168,11 @@ const AuthModal = ({open, onClose}: propType) => {
                                                     value={password}
                                                     className='w-full bg-transparent outline-none text-sm'/>
                                                 </div>
+
+                                                {err && <p className='text-red-500 text-sm'>{err}</p>}
+
                                                 <button className='w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-gray-600 transition flex justify-center items-center'
-                                                onClick={handleLogin}>
+                                                onClick={handleLogin} disabled={loading}>
                                                     {!loading ? "Login" : <CircleDashed size={18} color='white'
                                                     className='animate-spin'/>}
                                                 </button>
@@ -167,7 +195,7 @@ const AuthModal = ({open, onClose}: propType) => {
                                             <div className='mt-5 space-y-4'>
                                                 <div className='flex items-center gap-3 border border-black/20 rounded-xl px-4 py-3'>
                                                     <User size={18} className='text-gray-500'/>
-                                                    <input type="name" placeholder='Name' onChange={(e)=>setName(e.target.value)}
+                                                    <input type="text" placeholder='Name' onChange={(e)=>setName(e.target.value)}
                                                     value={name}
                                                     className='w-full bg-transparent outline-none text-sm'/>
                                                 </div>
@@ -185,7 +213,7 @@ const AuthModal = ({open, onClose}: propType) => {
                                                 </div>
 
                                                 {err && 
-                                                    <p className='text-red-500'>
+                                                    <p className='text-red-500 text-sm'>
                                                         {err}
                                                     </p>
                                                 }
@@ -218,7 +246,10 @@ const AuthModal = ({open, onClose}: propType) => {
                                                     onChange={(e)=>handleChangeOtp(i, e.target.value)}/>
                                                 ))}
                                             </div>
-                                            <button onClick={handleVerifyEmail}
+                                            
+                                            {err && <p className='text-red-500 text-sm mt-3'>{err}</p>}
+
+                                            <button onClick={handleVerifyEmail} disabled={loading}
                                             className='mt-6 w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-gray-900 transition flex justify-center items-center'
                                             >
                                                 {!loading ? "Verify OTP and Create Account" : <CircleDashed size={18} color='white'
@@ -228,7 +259,6 @@ const AuthModal = ({open, onClose}: propType) => {
                                     )}
                                 </div>
                                 
-
                             </div>
                         </motion.div>
                     </motion.div>

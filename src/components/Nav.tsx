@@ -25,7 +25,7 @@ const Nav = () => {
     const dispatch = useDispatch<AppDispatch>()
     const router = useRouter()
     const handleLogOut = async() => {
-        await signOut({redirect: false})
+        await signOut({ callbackUrl: "/", redirect: true }) 
         dispatch(setUserData(null))
         setProfileOpen(false)
 

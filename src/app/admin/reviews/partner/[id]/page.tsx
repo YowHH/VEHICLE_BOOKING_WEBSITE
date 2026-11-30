@@ -10,7 +10,7 @@ import {IVehicle} from '@/models/vehicle.model'
 import {IPartnerDocs} from '@/models/partnerDocs.model'
 import {IPartnerBank} from '@/models/partnerBank.model'
 import axios from 'axios'
-import { ArrowLeft, Car, CheckCircle, Clock, FileText, Landmark, ShieldCheck, XCircle } from 'lucide-react'
+import { ArrowLeft, Car, CheckCircle, CircleDashed, Clock, FileText, Landmark, ShieldCheck, XCircle } from 'lucide-react'
 import { useParams, useRouter } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from "motion/react"
@@ -27,6 +27,8 @@ const page = () => {
   const [showApprove, setShowApprove] = useState(false)
   const [showReject, setShowReject] = useState(false)
   const [rejectionReason, setRejectionReason] = useState("")
+  const [approveLoading, setApproveLoading] = useState(false)
+  const [rejectLoading, setRejectLoading] = useState(false)
 
   const router = useRouter()
 
@@ -59,22 +61,30 @@ const page = () => {
   }
 
   const handleApprove = async () => {
+    setApproveLoading(true)
     try {
       const {data} = await axios.get(`/api/admin/reviews/partner/${id}/approve`)
       console.log(data);
+      setApproveLoading(false)
+      router.push("/")
     } catch (error: any) {
       console.log(error);
-       alert("审批失败: " + (error.response?.data?.message || error.message))
+      setApproveLoading(false)
+      alert("审批失败: " + (error.response?.data?.message || error.message))
     }
   }
   const handleReject = async () => {
+    setRejectLoading(true)
     try {
       const {data} = await axios.post(`/api/admin/reviews/partner/${id}/reject`,{
         rejectionReason
       })
       console.log(data);
+      setRejectLoading(false)
+      router.push("/")
     } catch (error) {
       console.log(error);
+      setRejectLoading(false)
     }
   }
   
@@ -148,7 +158,6 @@ const page = () => {
                   <span className='font-semibold'>{partnerBank?.accountNumberMasked || "-"}</span>
                 </div>
 
-                {/* 如果有 bankCode (比如 IFSC/SWIFT)，显示出来 */}
                 {partnerBank?.bankCode && (
                   <div className='flex justify-between text-sm'>
                     <span className='text-gray-500'>Bank Code</span>
@@ -156,7 +165,6 @@ const page = () => {
                   </div>
                 )}
 
-                {/* 如果有 IBAN，显示出来 */}
                 {partnerBank?.iban && (
                   <div className='flex justify-between text-sm'>
                     <span className='text-gray-500'>IBAN</span>
@@ -164,7 +172,6 @@ const page = () => {
                   </div>
                 )}
 
-                {/* 如果有 paymentHandle (比如 DuitNow/UPI)，显示出来，并把类型也带上 */}
                 {partnerBank?.paymentHandle && (
                   <div className='flex justify-between text-sm'>
                     <span className='text-gray-500 capitalize'>
@@ -214,7 +221,9 @@ const page = () => {
                 <p className='text-sm text-gray-500 mt-2'>Confirm all information has been verified.</p>
                 <div className='flex gap-3 mt-6'>
                   <button className='flex-1 py-2 rounded-xl border' onClick={() => setShowApprove(false)}>Cancel</button>
-                  <button className='flex-1 py-2 rounded-xl bg-black text-white' onClick={handleApprove}>Yes, Approve</button>
+                  <button className='flex-1 py-2 items-center justify-center rounded-xl bg-black text-white' onClick={handleApprove} disabled={approveLoading}> 
+                    {approveLoading ?<CircleDashed className='text-white animate-spin'/> : "Yes, Approve"}
+                  </button>
                 </div>
               </motion.div>
             </motion.div>
@@ -236,7 +245,9 @@ const page = () => {
                 </p>
                 <div className='flex gap-3 mt-6'>
                   <button className='flex-1 py-2 rounded-xl border' onClick={() => setShowReject(false)}>Cancel</button>
-                  <button className='flex-1 py-2 rounded-xl bg-black text-white' onClick={handleReject}>Reject</button>
+                  <button className='flex-1 py-2 items-center justify-center rounded-xl bg-black text-white' onClick={handleReject} disabled={rejectLoading}>
+                    {rejectLoading ?<CircleDashed className='text-white animate-spin'/> : "Yes, Reject"}
+                  </button>
                 </div>
               </motion.div>
             </motion.div>
