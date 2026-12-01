@@ -8,12 +8,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import AuthModal from './AuthModal'
 import { useDispatch, useSelector } from 'react-redux'
 import { AppDispatch, RootState } from '@/redux/store'
-import { Bike, Car, ChevronRight, LogOut, Menu, Truck, X } from 'lucide-react'
+import { Bike, Car, ChevronRight, LayoutDashboard, LogOut, Menu, ShieldCheck, Truck, X } from 'lucide-react'
 import { signOut } from 'next-auth/react'
 import { setUserData } from '@/redux/userSlice'
 
-
-const Nav_Items=["Home", "Bookings", "About Us", "Contact"]
+const Nav_Items = ["Home", "Bookings", "About Us", "Contact"]
 
 const Nav = () => {
 
@@ -21,14 +20,16 @@ const Nav = () => {
     const [authOpen, setAuthOpen] = useState(false)
     const [profileOpen, setProfileOpen] = useState(false)
     const [menuOpen, setMenuOpen] = useState(false)
-    const { userData } = useSelector((state:RootState) => state.user)
+    const { userData } = useSelector((state: RootState) => state.user)
     const dispatch = useDispatch<AppDispatch>()
     const router = useRouter()
-    const handleLogOut = async() => {
-        await signOut({ callbackUrl: "/", redirect: true }) 
-        dispatch(setUserData(null))
-        setProfileOpen(false)
 
+    const handleLogOut = async () => {
+        await signOut({ redirect: false })
+        dispatch(setUserData(null)) 
+        setProfileOpen(false) 
+        setMenuOpen(false)
+        router.push("/")
     }
 
     return (
@@ -78,25 +79,22 @@ const Nav = () => {
                                                     <p className='uppercase text-xs text-gray-500 mb-4'>
                                                         {userData.role}
                                                     </p>
-                                                    {userData.role!="partner" && (
-                                                        <div className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl'
+
+                                                    
+                                                    {userData.role === "user" && (
+                                                        <div className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl cursor-pointer'
                                                         onClick={() => router.push("/partner/onboarding/vehicle")}>
                                                             <div className='flex -space-x-2'>
-                                                                <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'>
-                                                                    <Bike size={16}/>
-                                                                </div>
-                                                                <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'>
-                                                                    <Car size={16}/>
-                                                                </div>
-                                                                <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'>
-                                                                    <Truck size={16}/>
-                                                                </div>
+                                                                <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'><Bike size={16}/></div>
+                                                                <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'><Car size={16}/></div>
+                                                                <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'><Truck size={16}/></div>
                                                             </div>
                                                             Become a Partner.
                                                             <ChevronRight size={16} className='ml-auto'/>
                                                         </div>
                                                     )}
-                                                    <button className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl mt-2'
+
+                                                    <button className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl mt-2 text-red-600'
                                                     onClick={handleLogOut}>
                                                         <LogOut size={16}/>LogOut
                                                     </button>
@@ -167,25 +165,21 @@ const Nav = () => {
                                 <p className='uppercase text-xs text-gray-500 mb-4'>
                                     {userData.role}
                                 </p>
-                                {userData.role!="partner" && (
-                                    <div className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl'
+
+                                {userData.role === "user" && (
+                                    <div className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl cursor-pointer'
                                     onClick={() => router.push("/partner/onboarding/vehicle")}>
                                         <div className='flex -space-x-2'>
-                                            <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'>
-                                                <Bike size={16}/>
-                                            </div>
-                                            <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'>
-                                                <Car size={16}/>
-                                            </div>
-                                            <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'>
-                                                <Truck size={16}/>
-                                            </div>                        
+                                            <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'><Bike size={16}/></div>
+                                            <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'><Car size={16}/></div>
+                                            <div className='w-6 h-6 rounded-full bg-black text-white flex items-center justify-center'><Truck size={16}/></div>
                                         </div>
-                                            Become a Partner.
-                                            <ChevronRight size={16} className='ml-auto'/>
-                                        </div>                                                                                                                                                    
-                                    )}
-                                <button className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl mt-2'
+                                        Become a Partner.
+                                        <ChevronRight size={16} className='ml-auto'/>
+                                    </div>                                                                                                                                                    
+                                )}
+
+                                <button className='w-full flex items-center gap-3 py-3 hover:bg-gray-100 rounded-xl mt-2 text-red-600'
                                 onClick={handleLogOut}>
                                     <LogOut size={16}/>LogOut
                                 </button>

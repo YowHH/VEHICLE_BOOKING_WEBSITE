@@ -5,9 +5,11 @@ import { RootState } from '@/redux/store'
 import React, { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { motion } from "motion/react"
-import { Check, Lock } from 'lucide-react'
+import { Check, Clock, Lock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import RejectionCard from './RejectionCard'
+import axios from 'axios'
+import StatusCard from './StatusCard'
 
 type Step = {
     id: number
@@ -30,15 +32,32 @@ const TOTAL_STEPS = STEPS.length
 
 const PartnerDashboard = () => {
 
-    const [activeStep, setActiveStep] = useState(0)
-    const {userData} = useSelector((state: RootState)=>state.user)
+    const [activeStep, setActiveStep] = useState(1) 
+    const [localUser, setLocalUser] = useState<any>(null) 
+    const { userData } = useSelector((state: RootState) => state.user)
     const router = useRouter()
-    useEffect(() => {
-        if(userData){
-            setActiveStep(userData.partnerOnBoardingSteps + 1)
-        }
-    },[userData])
 
+    useEffect(() => {
+        const fetchLatestData = async () => {
+            try {
+                const { data } = await axios.get("/api/user/me?t=" + Date.now())
+                setLocalUser(data)
+                
+                const step = (data.partnerOnBoardingSteps || 0) + 1
+                setActiveStep(Math.min(Math.max(step, 1), TOTAL_STEPS))
+
+            } catch (error) {
+                console.log("Failed to sync latest user data", error)
+                if (userData) {
+                    setLocalUser(userData)
+                    const step = (userData.partnerOnBoardingSteps || 0) + 1
+                    setActiveStep(Math.min(Math.max(step, 1), TOTAL_STEPS))
+                }
+            }
+        }
+
+        fetchLatestData()
+    }, [userData])
     const goToStep = (step: Step) => {
         if(step.route && step.id <= activeStep){
             router.push(step.route)
@@ -64,17 +83,17 @@ const PartnerDashboard = () => {
                         <div className='relative flex justify-between'>
                             {STEPS.map((s,index) => {
                                 const completed = s.id < activeStep
-                                const active = s.id == activeStep
+                                const active = s.id === activeStep
                                 const locked = s.id > activeStep
                                 return (
                                     <motion.div key={s.id} whileHover={!locked ? {scale: 1.1} : {}} onClick={() => goToStep(s)}
-                                    className='flex flex-col items-center z-10 cursor-pointer'>
+                                    className={`flex flex-col items-center z-10 ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                                         <div className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all
                                         ${completed ? "bg-black text-white border-black" 
-                                        : active ? "border-black bg-white": "border-gray-300 text-gray-400 bg-white"}`}>
+                                        : active ? "border-black bg-white shadow-md": "border-gray-300 text-gray-400 bg-white"}`}>
                                             {completed ? (<Check size={20}/>) : locked?(<Lock size={20}/>) : (s.id)}
                                         </div>
-                                        <p className='mt-3 text-sm font-semibold text-center'>{s.title}</p>
+                                        <p className={`mt-3 text-sm font-semibold text-center ${active ? 'text-black' : 'text-gray-500'}`}>{s.title}</p>
                                     </motion.div>
                                 )
                             })}
@@ -83,11 +102,16 @@ const PartnerDashboard = () => {
                     </div>
                 </div>
                 {
-                    activeStep == 4 && userData?.partnerStatus === "rejected" && (
-                        <RejectionCard title="Partner Rejected" reason={userData.rejectionReason} actionLabel={`Review and Update`}
+                    activeStep === 4 && userData?.partnerStatus === "rejected" && (
+                        <RejectionCard title="Partner Rejected" reason={localUser.rejectionReason} actionLabel={`Review and Update`}
                         onAction={() => {
                             router.push("/partner/onboarding/vehicle")
                         }}/>
+                    )
+                }
+                {
+                    activeStep === 4 && userData?.partnerStatus === "pending" && (
+                        <StatusCard icon={<Clock size={18}/>} title={"Documents under review"} desc={"Admin is verifying your documents."}/>
                     )
                 }
             </div>

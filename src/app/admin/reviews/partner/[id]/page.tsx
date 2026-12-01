@@ -222,7 +222,7 @@ const page = () => {
                 <div className='flex gap-3 mt-6'>
                   <button className='flex-1 py-2 rounded-xl border' onClick={() => setShowApprove(false)}>Cancel</button>
                   <button className='flex-1 py-2 items-center justify-center rounded-xl bg-black text-white' onClick={handleApprove} disabled={approveLoading}> 
-                    {approveLoading ?<CircleDashed className='text-white animate-spin'/> : "Yes, Approve"}
+                    {approveLoading ?<CircleDashed className='text-white animate-spin items-center justify-center'/> : "Yes, Approve"}
                   </button>
                 </div>
               </motion.div>
@@ -246,7 +246,7 @@ const page = () => {
                 <div className='flex gap-3 mt-6'>
                   <button className='flex-1 py-2 rounded-xl border' onClick={() => setShowReject(false)}>Cancel</button>
                   <button className='flex-1 py-2 items-center justify-center rounded-xl bg-black text-white' onClick={handleReject} disabled={rejectLoading}>
-                    {rejectLoading ?<CircleDashed className='text-white animate-spin'/> : "Yes, Reject"}
+                    {rejectLoading ?<CircleDashed className='text-white animate-spin items-center justify-center'/> : "Yes, Reject"}
                   </button>
                 </div>
               </motion.div>

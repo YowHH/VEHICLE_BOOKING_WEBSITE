@@ -2,14 +2,14 @@
 'use client'
 
 import axios from 'axios'
-import { CheckCircle2, Clock, Truck, User, Users, Video, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, LogOut, Truck, User, Users, Video, XCircle, ChevronDown } from 'lucide-react'
 import Image from 'next/image'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import Kpi from './Kpi'
 import TabButton from './TabButton'
 import { AnimatePresence, motion } from 'motion/react'
 import ContentList from './ContentList'
-
+import { signOut } from 'next-auth/react'
 
 type Stats = {
   totalApprovedPartners: number
@@ -27,6 +27,10 @@ const AdminDashboard = () => {
   const [partnerReviews, setPartnerReviews] = useState<any>()
   const [pendingkyc, setPendingkyc] = useState<any>()
   const [vehicleReviews, setVehicleReviews] = useState<any>()
+
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
   const handleGetData = async () => {
     try {
       const {data} = await axios.get("/api/admin/dashboard")
@@ -37,9 +41,34 @@ const AdminDashboard = () => {
     }
   }
 
+  const handleGetPendingKYC = async () => {
+    try {
+      const {data} = await axios.get("/api/admin/video-kyc/pending")
+      setPendingkyc(data)
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
   useEffect(() => {
+    handleGetPendingKYC()
     handleGetData()
   }, [])
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
+
+  const handleLogout = async () => {
+    await signOut({ redirect: false })
+    window.location.href = "/"
+  }
 
   return (
     <div className='min-h-screen bg-linear-to-br from-gray-100 to-gray-200'>
@@ -48,10 +77,38 @@ const AdminDashboard = () => {
           <div className='flex items-center gap-3'>
             <Image src={"/logo.png"} alt='logo' width={44} height={44} priority/>
           </div>
-          <div className='flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-black text-white'>
-            <User size={14}/>
-            Admin Dashboard
+          
+          <div className='relative' ref={dropdownRef}>
+            <button 
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              className='flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-black text-white hover:bg-gray-800 transition-colors'
+            >
+              <User size={14}/>
+              Admin Dashboard
+              <ChevronDown size={14} className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            <AnimatePresence>
+              {isDropdownOpen && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                  transition={{ duration: 0.15 }}
+                  className='absolute right-0 mt-2 w-40 bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden py-1 z-50'
+                >
+                  <button 
+                    onClick={handleLogout}
+                    className='w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors text-left font-medium'
+                  >
+                    <LogOut size={16} />
+                    Logout
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
+
         </div>
       </div>
       <main className='max-w-7xl mx-auto px-6 py-12 space-y-16'>

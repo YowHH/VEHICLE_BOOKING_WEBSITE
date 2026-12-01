@@ -26,12 +26,24 @@ const page = () => {
 
   const handleVehicle = async () => {
     setError("")
+    // 简单的前端校验
+    if(!vehicleType || !vehicleNumber || !vehicleModel) {
+        setError("Please fill in all vehicle details")
+        return
+    }
+
     try {
       setLoading(true)
-      const {data} = await axios.post("/api/partner/onboarding/vehicle", {
-        type: vehicleType, number:vehicleNumber, vehicleModel
+      await axios.post("/api/partner/onboarding/vehicle", {
+        type: vehicleType, 
+        number: vehicleNumber, 
+        vehicleModel
       })
       setLoading(false)
+      
+      router.push("/partner/onboarding/documents")
+      router.refresh() 
+      
     } catch (error:any) {
       setError(error?.response?.data?.message ?? "something went wrong")
       setLoading(false)
@@ -42,9 +54,9 @@ const page = () => {
     const handleGetVehicle = async () => {
       try {
         const {data} = await axios.get("/api/partner/onboarding/vehicle")
-        setVehicleType(data.type)
-        setVehicleNumber(data.number)
-        setVehicleModel(data.vehicleModel)
+        setVehicleType(data.type || "")
+        setVehicleNumber(data.number || "")
+        setVehicleModel(data.vehicleModel || "")
       } catch (error:any) {
         console.log(error);
       }
@@ -81,7 +93,7 @@ const page = () => {
                   return(
                     <motion.div key={v.id}
                     whileHover={{scale: 1.05}} whileTap={{scale: 0.96}} onClick={() => setVehicleType(v.id)}
-                    className={`rounded-2xl border p-4 flex flex-col items-center gap-2 transition
+                    className={`rounded-2xl border p-4 flex flex-col items-center gap-2 transition cursor-pointer
                     ${active ? "bg-black text-white border-black" : "border-gray-200 hover:border-black"}`}>
                       <div className={`w-11 h-11 rounded-full flex items-center justify-center 
                       ${active ? "bg-white text-black" : "bg-black text-white"}`}>

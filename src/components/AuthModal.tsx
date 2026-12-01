@@ -83,7 +83,7 @@ const AuthModal = ({open, onClose}: propType) => {
             } else if (user.role === "partner") {
                 router.push("/") 
             } else {
-                router.push("/user/book")
+                router.push("/")
             }
 
             router.refresh()

@@ -20,21 +20,28 @@ const page = () => {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
 
-    const handleDocs = async () => {
+        const handleDocs = async () => {
         setLoading(true)
         setError("")
         try {
             const formdata = new FormData()
             if(!docs.idProof || !docs.license || !docs.vehicleRegistration){                
-                setError("All doucuments are required.")
+                setError("All documents are required.")
                 setLoading(false)
                 return null    
             }
             formdata.append("idProof",docs.idProof)
             formdata.append("license",docs.license)
             formdata.append("vehicleRegistration",docs.vehicleRegistration)
-            const {data} = await axios.post("/api/partner/onboarding/documents", formdata)
+            
+            // 1. 提交数据
+            await axios.post("/api/partner/onboarding/documents", formdata)
             setLoading(false)
+            
+            // 🚨 2. 核心跳转：跳到 Step 3（银行信息页面）
+            router.push("/partner/onboarding/bank")
+            router.refresh() // 强制刷新状态
+            
         } catch (error: any) {
             setError(error?.response?.data?.message ?? "something went wrong!")
             setLoading(false)

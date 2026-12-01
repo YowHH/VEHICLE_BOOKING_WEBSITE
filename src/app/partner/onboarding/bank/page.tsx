@@ -26,6 +26,7 @@ const page = () => {
         if (accountHolder.trim().length < 3) return setError("Account Holder Name must be at least 3 characters.")
         if (accountNumber.trim().length < 8) return setError("Account Number must be at least 8 characters.")
         if (bankCode.trim().length < 8) return setError("Bank Routing Code must be at least 8 characters.")
+        
         const cleanHandle = paymentHandle.trim()
         if (cleanHandle !== "") {
             if (cleanHandle.length < 3) {
@@ -33,26 +34,18 @@ const page = () => {
             }
             switch (paymentHandleType) {
                 case "email":
-                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanHandle)) {
-                        return setError("Please enter a valid email address.")
-                    }
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanHandle)) return setError("Please enter a valid email address.")
                     break;
                 case "phone":
                 case "promptpay":
-                    if (!/^\d{9,15}$/.test(cleanHandle)) {
-                        return setError("Please enter a valid phone number (9-15 digits).")
-                    }
+                    if (!/^\d{9,15}$/.test(cleanHandle)) return setError("Please enter a valid phone number (9-15 digits).")
                     break;
                 case "upi":
-                    if (!/^[\w.-]+@[\w.-]+$/.test(cleanHandle)) {
-                        return setError("Please enter a valid UPI ID (e.g., name@bank).")
-                    }
+                    if (!/^[\w.-]+@[\w.-]+$/.test(cleanHandle)) return setError("Please enter a valid UPI ID (e.g., name@bank).")
                     break;
                 case "duitnow":
                 case "paynow":
-                    if (cleanHandle.length < 7) {
-                        return setError(`Please enter a valid ${paymentHandleType} ID.`)
-                    }
+                    if (cleanHandle.length < 7) return setError(`Please enter a valid ${paymentHandleType} ID.`)
                     break;
                 case "other":
                     break;
@@ -76,7 +69,8 @@ const page = () => {
 
             const { data } = await axios.post("/api/partner/onboarding/bank", payload)
             console.log("Success:", data);
-            // router.push('/next-step')
+            router.push('/')
+            router.refresh()
             
         } catch (error: any) {
             console.error("Backend Error:", error);
@@ -103,9 +97,20 @@ const page = () => {
             try {
                 const { data } = await axios.get("/api/partner/onboarding/bank")
                 console.log(data);
-                setAccountHolder(data.partnerBank.accountHolder)
-                setAccountNumber(data.partnerBank.accountNumber)
-                setBankCode(data.partnerBank.bankCode)
+                
+                if (data && data.partnerBank) {
+                    setAccountHolder(data.partnerBank.accountHolder || "")
+
+                    setAccountNumber("") 
+                    setBankCode(data.partnerBank.bankCode || "")
+                    
+                    if (data.partnerBank.paymentHandle) {
+                        setPaymentHandle(data.partnerBank.paymentHandle)
+                    }
+                    if (data.partnerBank.paymentHandleType) {
+                        setPaymentHandleType(data.partnerBank.paymentHandleType)
+                    }
+                }
             } catch (error) {
                 console.log(error);
             }
@@ -114,7 +119,7 @@ const page = () => {
     }, [])
 
     return (
-        <div className='min-h-screen bg-white flex items-center justify-center px-4'>
+        <div className='min-h-screen bg-white flex items-center justify-center px-4 py-8'>
             <motion.div initial={{ opacity: 0, y: 28}} animate={{ opacity: 1, y: 0}}
             className='w-full max-w-xl bg-white rounded-3xl border border-gray-200 shadow-[0_25px_70px_rgba(0,0,0,0.15)] p-6 sm:p-8'>
                 <div className='relative text-center'>
@@ -147,7 +152,7 @@ const page = () => {
                         </label>
                         <div className='flex items-center gap-2 mt-2'>
                             <div className='text-gray-400'><CreditCard /></div>
-                            <input type="text" placeholder='Enter account number or IBAN' id='accountNumber'
+                            <input type="text" placeholder={accountNumber ? "" : "Enter account number or IBAN"} id='accountNumber'
                                 minLength={8}
                                 className='flex-1 border-b pb-2 text-sm focus:outline-none border-gray-200 focus:border-black uppercase'
                                 value={accountNumber}
