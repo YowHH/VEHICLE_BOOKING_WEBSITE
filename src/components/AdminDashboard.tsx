@@ -10,6 +10,7 @@ import TabButton from './TabButton'
 import { AnimatePresence, motion } from 'motion/react'
 import ContentList from './ContentList'
 import { signOut } from 'next-auth/react'
+import { useRouter } from 'next/navigation'
 
 type Stats = {
   totalApprovedPartners: number
@@ -21,6 +22,7 @@ type Stats = {
 type Tab = "partner" | "kyc" | "vehicle"
 
 const AdminDashboard = () => {
+  const router = useRouter()
 
   const [stats, setStats] = useState<Stats | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>("partner")
@@ -33,9 +35,10 @@ const AdminDashboard = () => {
 
   const handleGetData = async () => {
     try {
-      const {data} = await axios.get("/api/admin/dashboard")
+      const { data } = await axios.get("/api/admin/dashboard?t=" + Date.now())
       setStats(data.stats)
-      setPartnerReviews(data.pendingPartnerReviews)
+      setPartnerReviews(data.pendingPartnerReviews || [])
+      setPendingkyc(data.pendingKycReviews || [])
     } catch (error) {
       console.log(error);
     }
@@ -51,7 +54,6 @@ const AdminDashboard = () => {
   }
 
   useEffect(() => {
-    handleGetPendingKYC()
     handleGetData()
   }, [])
 
@@ -67,7 +69,7 @@ const AdminDashboard = () => {
 
   const handleLogout = async () => {
     await signOut({ redirect: false })
-    window.location.href = "/"
+    router.push("/")
   }
 
   return (

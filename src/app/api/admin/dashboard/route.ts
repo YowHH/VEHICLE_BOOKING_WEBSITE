@@ -46,11 +46,13 @@ export async function GET(req: NextRequest) {
             vehicleType: v.type,
         }))
 
-        const pendingKycUsers = await User.find({ role: "partner", kycStatus: "pending" })
+        const pendingKycUsers = await User.find({ role: "partner", videoKycStatus: { $in: ["pending", "in_progress"] } })
         const pendingKycReviews = pendingKycUsers.map((p) => ({
             _id: p._id,
             name: p.name,
             email: p.email,
+            videoKycStatus: p.videoKycStatus,
+            videoKycRoomId: p.videoKycRoomId,
         }))
 
         return NextResponse.json({

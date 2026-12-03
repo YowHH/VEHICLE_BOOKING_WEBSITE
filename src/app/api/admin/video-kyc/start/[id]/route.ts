@@ -10,27 +10,37 @@ export async function GET(
     try {
         const session = await auth()
         if (!session || !session.user?.email || (session.user as { role?: string }).role !== "admin") {
-            return Response.json({ message: "unauthorized" }, { status: 401 })
-            }
+            return NextResponse.json({ message: "unauthorized" }, { status: 401 })
+        }
                 
         await connectDb()
         const partnerId = (await context.params).id
+        
         const partner = await User.findById(partnerId)
 
         if (!partner || partner.role !== "partner") {
-            return Response.json({ message: "partner not found" }, { status: 404 })
+            return NextResponse.json({ message: "partner not found" }, { status: 404 })
         }
 
+        // 1. 生成房间号
         const roomId = `kyc-${partner._id}-${Date.now()}`
-        partner.videoKycRoomId = roomId
-        partner.videoKycStatus = "in_progress"
-        partner.partnerOnBoardingSteps = 4
+        
+        // 2. 更新状态和房间号 (使用 updateOne 更安全)
+        await User.updateOne(
+            { _id: partnerId },
+            { 
+                $set: { 
+                    videoKycRoomId: roomId,
+                    videoKycStatus: "in_progress"
+                    // 🚨 删掉了 partnerOnBoardingSteps = 4，防止进度条倒退
+                } 
+            }
+        )
 
-        await partner.save()
-
-        return NextResponse.json({roomId})
+        return NextResponse.json({ roomId }, { status: 200 })
 
     } catch (error) {
-        return NextResponse.json({message: "video kyc start error"}, {status: 500})
+        console.error("KYC Start Error:", error) // 打印错误日志，方便排查
+        return NextResponse.json({ message: "video kyc start error" }, { status: 500 })
     }
 }
